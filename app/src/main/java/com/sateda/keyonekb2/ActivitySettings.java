@@ -9,6 +9,7 @@ import android.graphics.Point;
 import androidx.core.app.ActivityCompat;
 import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
@@ -58,6 +59,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             int prevId = 0;
             int enableCount = 0;
             deviceFullMODEL = getDeviceFullMODEL();
+            Log.d("Device Model", deviceFullMODEL);
             for (KeyboardLayout.KeyboardLayoutOptions keyboardLayoutOptions : keyboardLayouts) {
 
                 boolean isDevice = IsCurrentDevice(deviceFullMODEL, keyboardLayoutOptions);
