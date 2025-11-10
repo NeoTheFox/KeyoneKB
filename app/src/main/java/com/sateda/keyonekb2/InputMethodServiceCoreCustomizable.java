@@ -5,7 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.*;
-import android.support.annotation.RequiresApi;
+import androidx.annotation.RequiresApi;
 import android.telecom.TelecomManager;
 import android.telephony.TelephonyManager;
 import android.text.InputType;
@@ -17,7 +17,7 @@ import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.widget.Toast;
-import com.android.internal.telephony.ITelephony;
+// import com.android.internal.telephony.ITelephony; // Removed - accessed via reflection only
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.android.voiceime.VoiceRecognitionTrigger;
@@ -795,15 +795,24 @@ public abstract class InputMethodServiceCoreCustomizable extends InputMethodServ
             return telecomManager.endCall();
         } else {
 
+            // Check if telephonyManager is available (may be null on Android 14+ due to permission restrictions)
+            if (telephonyManager == null) {
+                Log.e(TAG2, "telephonyManager is null - cannot end call (permission denied on Android 14+)");
+                ShowDebugToast("Cannot end call - telephony not available");
+                return false;
+            }
+
             try {
                 //telephonyManager = getTelephonyManager();
                 Class<?> classTelephony = Class.forName(telephonyManager.getClass().getName());
                 Method methodGetITelephony = classTelephony.getDeclaredMethod("getITelephony");
                 methodGetITelephony.setAccessible(true);
-                ITelephony telephonyService = (ITelephony) methodGetITelephony.invoke(telephonyManager);
+                Object telephonyService = methodGetITelephony.invoke(telephonyManager);
                 if (telephonyService != null) {
+                    // Use reflection to call endCall() method
+                    Method endCallMethod = telephonyService.getClass().getMethod("endCall");
                     ShowDebugToast("END-CALL (A<=27:REFLECTION)");
-                    boolean ret = telephonyService.endCall();
+                    boolean ret = (Boolean) endCallMethod.invoke(telephonyService);
                     Log.d(TAG2, "END-CALL (A<=27:REFLECTION) RET: " + ret);
                     return ret;
                 } else {

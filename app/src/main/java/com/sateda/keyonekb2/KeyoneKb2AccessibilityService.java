@@ -7,8 +7,8 @@ import android.content.Context;
 import android.graphics.*;
 import android.os.Build;
 import android.os.SystemClock;
-import android.support.annotation.Nullable;
-import android.support.annotation.RequiresApi;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.*;
@@ -134,10 +134,8 @@ public class KeyoneKb2AccessibilityService extends AccessibilityService {
             } catch(Throwable ex) {
                 Log.e(TAG3, "onServiceConnected Exception: "+ex);
                 LogErrorToGui("onServiceConnected Exception: "+ex);
-                new Thread(() -> {
-                    FileJsonUtils.SleepWithWakes(300);
-                    StopService();
-                }).start();
+                // Don't call StopService() here - let the service remain active even with partial failure
+                // The service can still function with basic accessibility features
             }
     }
     @Override
@@ -151,22 +149,27 @@ public class KeyoneKb2AccessibilityService extends AccessibilityService {
     WindowManager.LayoutParams _layoutParams;
 
     @Override
-    public synchronized void onCreate() {
+    public void onCreate() {
         Log.v(TAG3, "onCreate()");
         try {
-            FileJsonUtils.Initialize();
+            FileJsonUtils.Initialize(this);
             super.onCreate();
 
             Instance = this;
+
+            // Validate WindowManager service before using it
             _currentWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+            if (_currentWindowManager == null) {
+                Log.e(TAG3, "WindowManager service is null");
+                return;
+            }
+
             _layoutParams = InitializeLayoutParams();
             //executorService = Executors.newFixedThreadPool(2);
         } catch(Throwable ex) {
             Log.e(TAG3, "onCreate Exception: "+ex);
-            new Thread(() -> {
-                FileJsonUtils.SleepWithWakes(300);
-                StopService();
-            }).start();
+            // Don't call StopService() here - it causes infinite restart loop
+            // Just log the error and let the service fail gracefully
         }
 
     }

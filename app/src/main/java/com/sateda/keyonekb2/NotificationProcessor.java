@@ -7,7 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.support.v7.app.NotificationCompat;
+import androidx.core.app.NotificationCompat;
 
 public class NotificationProcessor {
 
@@ -17,9 +17,9 @@ public class NotificationProcessor {
     private String gestureModeChannelDescription;
     private final String layoutModeChannelId1 = "KeyoneKb2_NotificationChannel_KeyboardLayout";
     private String layoutModeChannelDescription;
-    private android.support.v4.app.NotificationCompat.Builder builderLayout;
+    private NotificationCompat.Builder builderLayout;
     private Notification.Builder builder2Layout;
-    private android.support.v4.app.NotificationCompat.Builder builderGesture;
+    private NotificationCompat.Builder builderGesture;
     private Notification.Builder builder2Gesture;
     private NotificationManager notificationManager;
     private NotificationChannel notificationChannelLayoutMode;
@@ -35,7 +35,12 @@ public class NotificationProcessor {
         Intent intent = new Intent(context, ActivityMain.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.setClassName("com.sateda.keyonekb2.satedakeyboard", "com.sateda.keyboard.keyonekb2.MainActivity");
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+        // Add FLAG_IMMUTABLE for Android 12+ (API 31) compatibility
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, flags);
 
 
         InitializeKeyboardLayoutBuilder(context);

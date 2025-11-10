@@ -6,20 +6,21 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Point;
-import android.support.v4.app.ActivityCompat;
-import android.support.v7.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
-import com.pes.androidmaterialcolorpickerdialog.ColorPicker;
+import com.jaredrummler.android.colorpicker.ColorPickerDialog;
+import com.jaredrummler.android.colorpicker.ColorPickerDialogListener;
 
 import java.util.ArrayList;
 
 import static com.sateda.keyonekb2.KeyboardLayoutManager.IsCurrentDevice;
 import static com.sateda.keyonekb2.KeyboardLayoutManager.getDeviceFullMODEL;
 
-public class ActivitySettings extends AppCompatActivity {
+public class ActivitySettings extends AppCompatActivity implements ColorPickerDialogListener {
 
     public static final int REQUEST_PERMISSION_CODE = 101;
 
@@ -315,24 +316,20 @@ public class ActivitySettings extends AppCompatActivity {
         });
 
         int color = keyoneKb2Settings.GetIntValue(keyoneKb2Settings.APP_PREFERENCES_13A_POINTER_MODE_RECT_COLOR);
-        final ColorPicker cp = new ColorPicker(this, Color.red(color), Color.green(color), Color.blue(color));
 
         Button btSave = (Button)findViewById(R.id.button_pointer_mode_rect_color_picker);
         btSave.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                cp.show();
-
-                /* On Click listener for the dialog, when the user select the color */
-                Button okColor = (Button)cp.findViewById(R.id.okColorButton);
-
-                okColor.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        keyoneKb2Settings.SetIntValue(keyoneKb2Settings.APP_PREFERENCES_13A_POINTER_MODE_RECT_COLOR, cp.getColor());
-                        cp.dismiss();
-                    }
-                });
+                ColorPickerDialog.newBuilder()
+                        .setColor(color)
+                        .setDialogType(ColorPickerDialog.TYPE_CUSTOM)
+                        .setAllowPresets(true)
+                        .setAllowCustom(true)
+                        .setShowAlphaSlider(false)
+                        .setShowColorShades(true)
+                        .create()
+                        .show(getSupportFragmentManager(), "color-picker-dialog");
             }
         });
 
@@ -401,5 +398,16 @@ public class ActivitySettings extends AppCompatActivity {
             startActivity(switchActivityIntent);
         }
         return false;
+    }
+
+    @Override
+    public void onColorSelected(int dialogId, int color) {
+        // Called when the user selects a color from the color picker
+        keyoneKb2Settings.SetIntValue(keyoneKb2Settings.APP_PREFERENCES_13A_POINTER_MODE_RECT_COLOR, color);
+    }
+
+    @Override
+    public void onDialogDismissed(int dialogId) {
+        // Called when the color picker dialog is dismissed
     }
 }

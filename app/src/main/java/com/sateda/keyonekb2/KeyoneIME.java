@@ -11,9 +11,9 @@ import android.inputmethodservice.Keyboard;
 import android.inputmethodservice.KeyboardView;
 import android.os.Build;
 import android.os.Vibrator;
-import android.support.annotation.Keep;
-import android.support.annotation.RequiresApi;
-import android.support.v4.os.BuildCompat;
+import androidx.annotation.Keep;
+import androidx.annotation.RequiresApi;
+import androidx.core.os.BuildCompat;
 import android.telephony.PhoneStateListener;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -101,10 +101,12 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
     @RequiresApi(api = Build.VERSION_CODES.O)
     @SuppressLint({"ClickableViewAccessibility", "InflateParams"})
     @Override
-    public synchronized void onCreate() {
+    public void onCreate() {
+        // Removed synchronized to prevent blocking UI thread on Android 14+
+        // Android lifecycle methods are already called sequentially
 
         try {
-            FileJsonUtils.Initialize();
+            FileJsonUtils.Initialize(this);
             super.onCreate();
 
             Instance = this;
@@ -137,7 +139,14 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
             telecomManager = getTelecomManager();
 
             if (telephonyManager != null) {
-                telephonyManager.listen(callStateCallback, PhoneStateListener.LISTEN_CALL_STATE);
+                try {
+                    telephonyManager.listen(callStateCallback, PhoneStateListener.LISTEN_CALL_STATE);
+                } catch (SecurityException e) {
+                    // READ_PHONE_STATE permission denied on Android 14+ for non-system apps
+                    // This is expected - call state monitoring will not be available
+                    Log.w(TAG2, "Cannot listen to phone state - permission denied (this is normal on Android 14+): " + e.getMessage());
+                    telephonyManager = null; // Set to null so we don't try to use it later
+                }
             }
             Context psc = GetContext(this);
 
@@ -150,26 +159,40 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
             LoadSettingsAndKeyboards(deviceFullMODEL);
             LoadKeyProcessingMechanics(this);
 
+            Log.d(TAG2, "Creating keyboard view...");
             keyboardSwipeOnScreen = new SatedaKeyboard(this, R.xml.space_empty, pref_swipe_panel_height);
 
             keyboardView = (ViewSatedaKeyboard) getLayoutInflater().inflate(R.layout.keyboard, null);
+            if (keyboardView == null) {
+                throw new RuntimeException("Failed to inflate keyboard view - layout inflation returned null");
+            }
+
             keyboardView.setKeyboard(keyboardSwipeOnScreen);
             keyboardView.setOnKeyboardActionListener(this);
             keyboardView.setPreviewEnabled(false);
-            keyboardView.setService(this);
+            // Don't set service yet - wait until initialization completes
+            // keyboardView.setService(this);
             keyboardView.clearAnimation();
             keyboardView.setShowFlag(preference_show_flag);
+            Log.d(TAG2, "Keyboard view created successfully");
 
+            Log.d(TAG2, "Creating navigation keyboard...");
             keyboardNavigation = new Keyboard(this, R.xml.navigation);
 
+            Log.d(TAG2, "Initializing notification processor...");
             notificationProcessor.Initialize(getApplicationContext());
 
             vibratorService = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
+            Log.d(TAG2, "Updating visualizations...");
             UpdateGestureModeVisualization(false);
-            UpdateKeyboardModeVisualization();
+            // DON'T call UpdateKeyboardModeVisualization() here - it causes rapid Show/Hide
+            // before the keyboard is ready, leading to BLASTBufferQueue errors.
+            // It will be called when actually needed (onStartInput, onStartInputView, etc.)
+            // UpdateKeyboardModeVisualization();
             LoadShortcuts();
 
+            Log.d(TAG2, "Registering voice recognition trigger...");
             mVoiceRecognitionTrigger = new VoiceRecognitionTrigger(this);
             mVoiceRecognitionTrigger.register(new VoiceRecognitionTrigger.Listener() {
 
@@ -180,17 +203,36 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
                 }
             });
 
+            // Mark initialization complete BEFORE setting service on view
             isNotStarted = false;
+            Log.d(TAG2, "Initialization complete, setting service on keyboard view");
+
+            // Now safe to set service - initialization is complete
+            keyboardView.setService(this);
+
+            Log.i(TAG2, "KeyoneIME onCreate completed successfully");
 
         } catch(Throwable ex) {
             StringWriter sw = new StringWriter();
             PrintWriter pw = new PrintWriter(sw);
             ex.printStackTrace(pw);
-            Log.e(TAG2, "onCreate exception: "+ex+" "+sw.toString());
-            FileJsonUtils.LogErrorToGui("onCreate exception: "+ex +" "+sw.toString());
+            String errorMsg = "onCreate exception: "+ex+" "+sw.toString();
+            Log.e(TAG2, errorMsg);
+            FileJsonUtils.LogErrorToGui(errorMsg);
+
+            // Clean up partial initialization
             isNotStarted = true;
             Instance = null;
-            //throw new RuntimeException("onCreate exception: ", ex);
+            keyboardView = null; // Ensure view is null so onCreateInputView knows to fail safely
+
+            // Show user-visible error
+            try {
+                Toast.makeText(getApplicationContext(),
+                        "Keyboard initialization failed. Please check logs or reinstall.",
+                        Toast.LENGTH_LONG).show();
+            } catch (Exception toastEx) {
+                Log.e(TAG2, "Failed to show error toast: " + toastEx.getMessage());
+            }
         }
     }
 
@@ -247,11 +289,43 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
     @SuppressLint("InflateParams")
     @Override
     public View onCreateInputView() {
-        Log.d(TAG2, "onCreateInputView");
-        if(isNotStarted)
+        Log.d(TAG2, "onCreateInputView - isNotStarted: " + isNotStarted + ", keyboardView null: " + (keyboardView == null));
+
+        if(isNotStarted) {
+            Log.e(TAG2, "onCreateInputView called but initialization not complete (isNotStarted=true)");
+            // Show user-visible error
+            try {
+                Toast.makeText(getApplicationContext(),
+                        "Keyboard not initialized. Please restart app or check settings.",
+                        Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Log.e(TAG2, "Failed to show toast: " + e.getMessage());
+            }
             return null;
+        }
+
+        if(keyboardView == null) {
+            Log.e(TAG2, "onCreateInputView called but keyboardView is null! Creating emergency fallback.");
+            try {
+                // Try to create a minimal fallback view
+                keyboardView = (ViewSatedaKeyboard) getLayoutInflater().inflate(R.layout.keyboard, null);
+                if (keyboardView != null) {
+                    keyboardView.setKeyboard(keyboardSwipeOnScreen);
+                    keyboardView.setService(this);
+                    Log.i(TAG2, "Emergency fallback keyboard view created");
+                } else {
+                    Log.e(TAG2, "Failed to create emergency fallback keyboard view");
+                    return null;
+                }
+            } catch (Exception e) {
+                Log.e(TAG2, "Exception creating emergency fallback: " + e.getMessage(), e);
+                return null;
+            }
+        }
+
         super.onCreateInputView();
         keyboardView.setOnKeyboardActionListener(this);
+        Log.d(TAG2, "onCreateInputView returning keyboard view");
         return keyboardView;
     }
 
@@ -274,7 +348,8 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
 
 
     @Override
-    public synchronized void onStartInput(EditorInfo editorInfo, boolean restarting) {
+    public void onStartInput(EditorInfo editorInfo, boolean restarting) {
+        // Removed synchronized to prevent UI thread blocking on Android 14+
         //TODO: Минорно. Если надо знать какие флаги их надо расшифровывать
         Log.d(TAG2, "onStartInput restarting="+restarting+
                 " package: " + editorInfo.packageName
@@ -345,9 +420,12 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
                 //currentSoftKeyboard = new Keyboard(this, R.xml.space_empty, GetSwipeKeyboardHeight());
             //    currentSoftKeyboard = new Keyboard(this, R.xml.space_empty);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                this.requestHideSelf(InputMethodManager.HIDE_NOT_ALWAYS);
-            }
+            // REMOVED: requestHideSelf() was causing keyboard to immediately hide after showing
+            // onFinishInput() is called when input session ends, but keyboard should stay visible
+            // unless explicitly dismissed by user or system
+            // if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            //     this.requestHideSelf(InputMethodManager.HIDE_NOT_ALWAYS);
+            // }
         } catch(Throwable ex) {
             Log.e(TAG2, "onFinishInput exception: "+ex);
             FileJsonUtils.LogErrorToGui("onFinishInput exception: "+ex);
@@ -931,21 +1009,36 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
 
     @SuppressLint("ClickableViewAccessibility")
     protected void HideKeyboard() {
-        keyboardView.setOnTouchListener(null);
-        if (keyboardView.getVisibility() == View.VISIBLE) {
-            keyboardView.setVisibility(View.GONE);
+        if (keyboardView == null) {
+            Log.w(TAG2, "HideKeyboard() called but keyboardView is null");
+            return;
         }
-        this.hideWindow();
+
+        // Only hide if currently visible to avoid redundant operations
+        if (keyboardView.getVisibility() == View.VISIBLE) {
+            Log.d(TAG2, "HideKeyboard() - hiding keyboard");
+            keyboardView.setOnTouchListener(null);
+            keyboardView.setVisibility(View.GONE);
+            this.hideWindow();
+        }
 
     }
 
     @SuppressLint("ClickableViewAccessibility")
     protected void ShowKeyboard() {
-        keyboardView.setOnTouchListener(this);
-        if (keyboardView.getVisibility() != View.VISIBLE)
+        if (keyboardView == null) {
+            Log.w(TAG2, "ShowKeyboard() called but keyboardView is null");
+            return;
+        }
+
+        // Only show if currently hidden to avoid redundant operations
+        if (keyboardView.getVisibility() != View.VISIBLE) {
+            Log.d(TAG2, "ShowKeyboard() - showing keyboard");
+            keyboardView.setOnTouchListener(this);
             keyboardView.setVisibility(View.VISIBLE);
-        if (!keyboardView.isShown())
-            this.showWindow(true);
+            if (!keyboardView.isShown())
+                this.showWindow(true);
+        }
     }
 
     @Override
@@ -1021,25 +1114,37 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
             UpdateKeyboardViewLetterMode(updateSwipePanelData, languageOnScreenNaming, keyboardLayout.Resources.FlagResId);
         }
 
-        if (needUsefulKeyboard)
-            if (IsInputMode())
-                ShowKeyboard();
-            else
-                HideKeyboard();
-        else if(pref_show_default_onscreen_keyboard) {
-            if (IsInputMode())
-                ShowKeyboard();
-            else
-                HideKeyboard();
-        } else
-            HideSwipePanelOnHidePreferenceAndVisibleState();
+        // DISABLED: Automatic keyboard Show/Hide was causing rapid visibility changes
+        // leading to BLASTBufferQueue errors. Let the system manage keyboard visibility
+        // through the normal InputMethodService lifecycle (onStartInputView/onFinishInputView).
+        // The keyboard will still show/hide properly, just managed by Android's IME framework.
+        /*
+        if (!isNotStarted && keyboardView != null) {
+            if (needUsefulKeyboard) {
+                if (IsInputMode())
+                    ShowKeyboard();
+                else
+                    HideKeyboard();
+            } else if(pref_show_default_onscreen_keyboard) {
+                if (IsInputMode())
+                    ShowKeyboard();
+                else
+                    HideKeyboard();
+            } else {
+                HideSwipePanelOnHidePreferenceAndVisibleState();
+            }
+        }
+        */
 
         if (changed && !pref_system_icon_no_notification_text)
             notificationProcessor.UpdateNotificationLayoutMode();
     }
 
     private void UpdateKeyboardViewShiftOneMode(boolean updateSwipePanelData, String languageOnScreenNaming, int flagResId) {
-        keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        // Only set keyboard if it's different to avoid unnecessary invalidation
+        if (keyboardView.getKeyboard() != keyboardSwipeOnScreen) {
+            keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        }
         if (updateSwipePanelData) {
             keyboardView.setLang(languageOnScreenNaming, flagResId);
             keyboardView.setShiftFirst();
@@ -1048,7 +1153,10 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
     }
 
     private void UpdateKeyboardViewLetterMode(boolean updateSwipePanelData, String languageOnScreenNaming, int flagResId) {
-        keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        // Only set keyboard if it's different to avoid unnecessary invalidation
+        if (keyboardView.getKeyboard() != keyboardSwipeOnScreen) {
+            keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        }
         if (updateSwipePanelData) {
             keyboardView.notShift();
             keyboardView.setLang(languageOnScreenNaming, flagResId);
@@ -1057,7 +1165,10 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
     }
 
     private void UpdateKeyboardViewShiftMode(boolean updateSwipePanelData, String languageOnScreenNaming, int flagResId) {
-        keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        // Only set keyboard if it's different to avoid unnecessary invalidation
+        if (keyboardView.getKeyboard() != keyboardSwipeOnScreen) {
+            keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        }
         if (updateSwipePanelData) {
             keyboardView.setLang(languageOnScreenNaming, flagResId);
             keyboardView.setShiftAll();
@@ -1066,7 +1177,10 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
     }
 
     private void UpdateKeyboardViewAltMode(boolean updateSwipePanelData, int flagResId, boolean single) {
-        keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        // Only set keyboard if it's different to avoid unnecessary invalidation
+        if (keyboardView.getKeyboard() != keyboardSwipeOnScreen) {
+            keyboardView.setKeyboard(keyboardSwipeOnScreen);
+        }
         if (updateSwipePanelData) {
             if (IsSym2Mode()) {
                 keyboardView.setLang(TITLE_SYM2_TEXT, flagResId);
@@ -1235,10 +1349,22 @@ public class KeyoneIME extends InputMethodServiceCoreCustomizable implements Key
         }
 
         if(activeLayouts.isEmpty()) {
-            KeyboardLayout.KeyboardLayoutOptions defLayout = allLayouts.get(0);
-            keyoneKb2Settings.SetBooleanValue(defLayout.getPreferenceName(), true);
-            activeLayouts.add(defLayout);
+            if (!allLayouts.isEmpty()) {
+                KeyboardLayout.KeyboardLayoutOptions defLayout = allLayouts.get(0);
+                keyoneKb2Settings.SetBooleanValue(defLayout.getPreferenceName(), true);
+                activeLayouts.add(defLayout);
+            } else {
+                Log.e(TAG2, "No keyboard layouts found! Cannot initialize keyboard.");
+                throw new RuntimeException("No keyboard layouts available");
+            }
         }
+
+        // Ensure keyboard_mechanics_res is always set to a default if still null
+        if (keyboard_mechanics_res == null) {
+            Log.w(TAG2, "keyboard_mechanics_res was null after layout loading, setting to default");
+            keyboard_mechanics_res = RES_KEYBOARD_MECHANICS_DEFAULT;
+        }
+
         keyboardLayoutManager.Initialize(activeLayouts, getResources(), getApplicationContext());
 
     }

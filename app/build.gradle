@@ -2,34 +2,40 @@ plugins {
     id 'com.android.application'
 }
 
-
-
 android {
+    namespace 'com.sateda.keyonekb2'
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     signingConfigs {
         debug {
-            storeFile file('d:\\Programming\\keystores\\keystore2.jks')
-            storePassword 'qwerty'
-            keyAlias 'key0'
-            keyPassword 'qwerty'
+            // Update this path to your keystore location
+            // storeFile file('/path/to/keystore.jks')
+            // storePassword 'your_password'
+            // keyAlias 'your_alias'
+            // keyPassword 'your_password'
         }
         release {
-            storeFile file('d:\\Programming\\keystores\\keystore2.jks')
-            storePassword 'qwerty'
-            keyAlias 'key0'
-            keyPassword 'qwerty'
+            // Update this path to your keystore location
+            // storeFile file('/path/to/keystore.jks')
+            // storePassword 'your_password'
+            // keyAlias 'your_alias'
+            // keyPassword 'your_password'
         }
     }
 
-    lintOptions {
+    lint {
         disable 'ExpiredTargetSdkVersion'
     }
 
-    compileSdkVersion 28
+    compileSdk 34
 
     defaultConfig {
         applicationId "com.sateda.keyonekb2"
-        minSdkVersion 27
-        targetSdkVersion 27
+        minSdk 27
+        targetSdk 34
         //TODO: ---- Меняем versionCode, versionName каждый публичный выкат даже для тестеров ----
         // В номере билда build X.Y X<10 Y<10
         // иначе versionCode станет пятизначным, возврат потом к 4 знакам потребует сносить приложение т.к. ОС не дает откатывать
@@ -58,22 +64,19 @@ android {
          */
 
         //testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        signingConfig signingConfigs.debug
-    }
-    applicationVariants.all { variant ->
-        variant.outputs.all {
-            //outputFileName = "KeyoneKB2-${variant.name}-${variant.versionName}.apk"
-            outputFileName = "KeyoneKB2-${variant.versionName}.apk"
-        }
+        // Uncomment and configure signing if you have a keystore
+        // signingConfig signingConfigs.debug
     }
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.debug
+            // Uncomment if you have signing configured
+            // signingConfig signingConfigs.debug
             debuggable true
         }
         release {
-            signingConfig signingConfigs.release
+            // Uncomment if you have signing configured
+            // signingConfig signingConfigs.release
             debuggable false
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -81,29 +84,55 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
 
     //TODO: Иначе release версия не собирается
-    lintOptions {
+    lint {
         abortOnError false
     }
 
+    // Custom APK naming
+    android.applicationVariants.configureEach { variant ->
+        variant.outputs.configureEach {
+            outputFileName = "KeyoneKB2-${variant.versionName}.apk"
+        }
+    }
 }
 
 dependencies {
 
-    implementation 'com.android.support:appcompat-v7:25.4.0'
-    //implementation 'com.android.support.constraint:constraint-layout:1.1.0'
-    implementation 'com.google.code.gson:gson:2.8.7'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.13.0'
-    implementation 'com.pes.materialcolorpicker:library:1.2.5'
-    //implementation 'com.arakelian:java-jq:1.3.0'
-    //implementation 'org.webjars:lodash:4.17.15'
-    //compile 'com.eclipsesource.j2v8:j2v8:6.2.1@aar'
-    //implementation 'com.github.LiquidPlayer:LiquidCore:0.6.2'
+    // AndroidX libraries
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'androidx.annotation:annotation:1.7.1'
+
+    // JSON processing
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+
+    // Color picker
+    implementation 'com.jaredrummler:colorpicker:1.1.0'
+
+    // JavaScript engine
     implementation 'com.faendir.rhino:rhino-android:1.6.0'
 
+    // Fix Kotlin stdlib conflicts
+    constraints {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7") {
+            because("kotlin-stdlib-jdk7 is now part of kotlin-stdlib")
+        }
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8") {
+            because("kotlin-stdlib-jdk8 is now part of kotlin-stdlib")
+        }
+    }
+}
 
+configurations.all {
+    resolutionStrategy {
+        // Exclude old kotlin stdlib variants that conflict with new unified stdlib
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+    }
 }

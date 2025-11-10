@@ -8,7 +8,8 @@ import android.graphics.drawable.Drawable;
 import android.inputmethodservice.Keyboard;
 import android.inputmethodservice.KeyboardView;
 import android.os.SystemClock;
-import android.support.annotation.NonNull;
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -98,6 +99,10 @@ public class ViewSatedaKeyboard extends KeyboardView {
             }
         };
         mPopupKeyboard.setBackgroundDrawable(null);
+
+        // Initialize collections to prevent NullPointerException in onDraw()
+        CurSymKeyExtraDataList = new ArrayList<>();
+        NavKeyDataList = new ArrayList<>();
 
         if(ScanCodeKeyCodeMapping == null)
             LoadMappingFile(context);
@@ -445,10 +450,25 @@ public class ViewSatedaKeyboard extends KeyboardView {
     public void onDraw(Canvas canvas) {
         //Log.d(TAG2, "onDraw(Canvas canvas)");
         super.onDraw(canvas);
-        mService.LastOnDraw = SystemClock.uptimeMillis();
 
-        float startDrawLine, finishDrawLine;
-        int height = getKeyboard().getHeight();
+        // Comprehensive error handling to prevent crash/flash loops
+        try {
+            // Null check to prevent crash during initialization race condition
+            if (mService != null) {
+                mService.LastOnDraw = SystemClock.uptimeMillis();
+            } else {
+                Log.w(TAG2, "onDraw() called but mService is null - initialization not complete");
+                return; // Don't proceed with custom drawing if service not ready
+            }
+
+            // Critical null check for keyboard
+            if (getKeyboard() == null) {
+                Log.w(TAG2, "onDraw() called but getKeyboard() returned null");
+                return;
+            }
+
+            float startDrawLine, finishDrawLine;
+            int height = getKeyboard().getHeight();
 
 
 
@@ -470,52 +490,83 @@ public class ViewSatedaKeyboard extends KeyboardView {
         Paint paint_blue = new Paint();
         paint_blue.setColor(Color.BLUE);
 
-        List<Keyboard.Key> keys = getKeyboard().getKeys();
-
-        if(mode == SatedaKeyboardMode.SwipePanel) {
-
-            Keyboard.Key key = FindKey(keys, 32);
-
-            //key.height = 30 * (getKeyboard()).getHeight() / BASE_HEIGHT;
-
-            canvas.drawText(draw_lang, key.x + (key.width/2), key.y + (height/2 + scaleY(20)), paint_white);
-
-            float[] measuredWidth = new float[1];
-            paint_white.breakText(draw_lang, true, 800, measuredWidth);
-            startDrawLine = key.x + (key.width/2)-(measuredWidth[0]/2);
-            //finishDrawLine = key.x + (key.width/2)+(measuredWidth[0]/2);
-            if(modeSwipeSingleShift || modeSwipeSingleAltMode){
-                paint_white.breakText(draw_lang.substring(0,1), true, 800, measuredWidth);
-                finishDrawLine = startDrawLine+measuredWidth[0];
-                canvas.drawRect(startDrawLine, key.y + (height/2 + scaleY(25)), finishDrawLine, key.y + (height/2 + scaleY(28)), paint_white);
+            List<Keyboard.Key> keys = getKeyboard().getKeys();
+            if (keys == null || keys.isEmpty()) {
+                Log.w(TAG2, "onDraw() called but keyboard keys are null or empty");
+                return;
             }
 
+            if(mode == SatedaKeyboardMode.SwipePanel) {
 
-            if(showFlag && !modeSwipeAltMode && !modeSwipeSingleAltMode) {
-                // Show flag icon
-                try {
-                    Drawable langIcon = getResources().getDrawable(flagResId == 0 ? R.drawable.ic_flag_gb_col : flagResId);
-                    //canvas.drawBitmap(IconsHelper.drawableToBitmap(langIcon), key.x + (key.width / 2) - scaleX(235), key.y + (height/2 - scaleY(24)), paint_white);
-
-                    canvas.drawBitmap(IconsHelper.drawableToBitmap(langIcon), startDrawLine - scaleX(100), key.y + (height/2 - scaleY(24)), paint_white);
-
-                } catch (Throwable ex) {
-                    Log.d(TAG2, "Show flag icon exception: " + ex);
+                Keyboard.Key key = FindKey(keys, 32);
+                if (key == null) {
+                    Log.e(TAG2, "FindKey(keys, 32) returned null in SwipePanel mode - cannot draw");
+                    return;
                 }
-            }
+
+                //key.height = 30 * (getKeyboard()).getHeight() / BASE_HEIGHT;
+
+                // Add null/empty check for draw_lang before using it
+                if (draw_lang != null && !draw_lang.isEmpty()) {
+                    canvas.drawText(draw_lang, key.x + (key.width/2), key.y + (height/2 + scaleY(20)), paint_white);
+
+                    float[] measuredWidth = new float[1];
+                    paint_white.breakText(draw_lang, true, 800, measuredWidth);
+                    startDrawLine = key.x + (key.width/2)-(measuredWidth[0]/2);
+                    //finishDrawLine = key.x + (key.width/2)+(measuredWidth[0]/2);
+                    if(modeSwipeSingleShift || modeSwipeSingleAltMode){
+                        paint_white.breakText(draw_lang.substring(0,1), true, 800, measuredWidth);
+                        finishDrawLine = startDrawLine+measuredWidth[0];
+                        canvas.drawRect(startDrawLine, key.y + (height/2 + scaleY(25)), finishDrawLine, key.y + (height/2 + scaleY(28)), paint_white);
+                    }
+
+                    // Draw flag icon - must be inside draw_lang check because it uses startDrawLine
+                    if(showFlag && !modeSwipeAltMode && !modeSwipeSingleAltMode) {
+                        // Show flag icon
+                        try {
+                            Drawable langIcon = ContextCompat.getDrawable(getContext(), flagResId == 0 ? R.drawable.ic_flag_gb_col : flagResId);
+                            //canvas.drawBitmap(IconsHelper.drawableToBitmap(langIcon), key.x + (key.width / 2) - scaleX(235), key.y + (height/2 - scaleY(24)), paint_white);
+
+                            // Null check to prevent crash if drawable resource is missing
+                            if (langIcon != null) {
+                                canvas.drawBitmap(IconsHelper.drawableToBitmap(langIcon), startDrawLine - scaleX(100), key.y + (height/2 - scaleY(24)), paint_white);
+                            } else {
+                                Log.w(TAG2, "Flag icon drawable is null for resource ID: " + flagResId);
+                            }
+
+                        } catch (Throwable ex) {
+                            Log.d(TAG2, "Show flag icon exception: " + ex);
+                        }
+                    }
+                }
         }
-        else if(mode == SatedaKeyboardMode.SymPad) {
+            else if(mode == SatedaKeyboardMode.SymPad) {
 
-            int alt3deltaX = scaleX(65);
-            int alt3deltaY = scaleY(65);
+                int alt3deltaX = scaleX(65);
+                int alt3deltaY = scaleY(65);
 
-            for (SymPadKeyExtraData spk: CurSymKeyExtraDataList) {
-                canvas.drawText(spk.Label, spk.LabelX, spk.LabelY, paint_gray);
-                if(spk.LabelAltPopup != null
-                && !spk.LabelAltPopup.isEmpty()) {
-                    canvas.drawText(spk.LabelAltPopup, spk.LabelX + alt3deltaX, spk.LabelY - alt3deltaY, paint_red);
+                // Null check for collection to prevent NPE in for-each loop
+                if (CurSymKeyExtraDataList == null) {
+                    Log.w(TAG2, "CurSymKeyExtraDataList is null in SymPad mode");
+                    return;
                 }
-            }
+
+                for (SymPadKeyExtraData spk: CurSymKeyExtraDataList) {
+                    try {
+                        if (spk == null || spk.Label == null) {
+                            Log.w(TAG2, "Skipping null SymPadKeyExtraData or Label");
+                            continue;
+                        }
+                        canvas.drawText(spk.Label, spk.LabelX, spk.LabelY, paint_gray);
+                        if(spk.LabelAltPopup != null
+                        && !spk.LabelAltPopup.isEmpty()) {
+                            canvas.drawText(spk.LabelAltPopup, spk.LabelX + alt3deltaX, spk.LabelY - alt3deltaY, paint_red);
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG2, "Error drawing SymPad key: " + e.getMessage());
+                        // Continue with next key instead of crashing
+                    }
+                }
 
             //если отображено меню сверху - прикрыть панель темной полоской
             if(mPopupKeyboard.isShowing()) {
@@ -524,12 +575,16 @@ public class ViewSatedaKeyboard extends KeyboardView {
                 canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
             }
         }
-        else if(mode == SatedaKeyboardMode.NavPad) {
+            else if(mode == SatedaKeyboardMode.NavPad) {
 
-            Keyboard.Key key = FindKey(keys, -7);
+                Keyboard.Key key = FindKey(keys, -7);
+                if (key == null) {
+                    Log.e(TAG2, "FindKey(keys, -7) returned null in NavPad mode - cannot draw");
+                    return;
+                }
 
-            startDrawLine = key.x + (key.width / 3);
-            finishDrawLine = key.x + (key.width / 3 * 2);
+                startDrawLine = key.x + (key.width / 3);
+                finishDrawLine = key.x + (key.width / 3 * 2);
             int ydelta1 = Math.round(83 * scaleHeightY);
             int ydelta2 = Math.round(88 * scaleHeightY);
             if(modeNavFn) {
@@ -538,12 +593,32 @@ public class ViewSatedaKeyboard extends KeyboardView {
                 canvas.drawRect(startDrawLine, key.y + ydelta1, finishDrawLine, key.y + ydelta2, paint_gray);
             }
 
-            for (NavKeyExtraData nkd: NavKeyDataList) {
-                canvas.drawText(nkd.KeyLabel, nkd.KeyLabelX, nkd.KeyLabelY, paint_gray);
+                // Null check for NavKeyDataList
+                if (NavKeyDataList != null) {
+                    for (NavKeyExtraData nkd: NavKeyDataList) {
+                        try {
+                            if (nkd == null || nkd.KeyLabel == null) {
+                                Log.w(TAG2, "Skipping null NavKeyExtraData or KeyLabel");
+                                continue;
+                            }
+                            canvas.drawText(nkd.KeyLabel, nkd.KeyLabelX, nkd.KeyLabelY, paint_gray);
+                        } catch (Exception e) {
+                            Log.e(TAG2, "Error drawing NavPad key: " + e.getMessage());
+                            // Continue with next key instead of crashing
+                        }
+                    }
+                } else {
+                    Log.w(TAG2, "NavKeyDataList is null in NavPad mode");
+                }
             }
-        }
-        else {
-            Log.e(TAG2,"Unknown SatedaKeyboardMode "+mode);
+            else {
+                Log.e(TAG2,"Unknown SatedaKeyboardMode "+mode);
+            }
+
+        } catch (Exception e) {
+            // Catch any exceptions in onDraw to prevent infinite crash/flash loop
+            Log.e(TAG2, "Critical exception in onDraw(): " + e.getMessage(), e);
+            // Don't propagate exception - let Android handle gracefully
         }
     }
 

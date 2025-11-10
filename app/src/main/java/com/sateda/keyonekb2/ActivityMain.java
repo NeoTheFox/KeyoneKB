@@ -9,7 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
-import android.support.v4.app.ActivityCompat;
+import androidx.core.app.ActivityCompat;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -40,7 +40,7 @@ public class ActivityMain extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        FileJsonUtils.Initialize();
+        FileJsonUtils.Initialize(this);
         super.onCreate(savedInstanceState);
 
         _this_act = this;
@@ -91,7 +91,8 @@ public class ActivityMain extends Activity {
             public void onClick(View view) {
                 Intent intent = new Intent();
                 intent.setAction(Settings.ACTION_INPUT_METHOD_SETTINGS);
-                getApplicationContext().startActivity(intent);
+                // Use Activity context instead of ApplicationContext to avoid FLAG_ACTIVITY_NEW_TASK requirement
+                startActivity(intent);
             }
         });
 
@@ -102,7 +103,8 @@ public class ActivityMain extends Activity {
             public void onClick(View view) {
                 Intent intent = new Intent();
                 intent.setAction(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                getApplicationContext().startActivity(intent);
+                // Use Activity context instead of ApplicationContext to avoid FLAG_ACTIVITY_NEW_TASK requirement
+                startActivity(intent);
             }
         });
 
@@ -149,7 +151,8 @@ public class ActivityMain extends Activity {
 
                 Intent intent = new Intent();
                 intent.setAction(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                getApplicationContext().startActivity(intent);
+                // Use Activity context instead of ApplicationContext to avoid FLAG_ACTIVITY_NEW_TASK requirement
+                startActivity(intent);
 
             }
         });
@@ -286,7 +289,8 @@ public class ActivityMain extends Activity {
             if(andRequest) {
                 intent.setAction(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                 intent.setData(Uri.parse("package:" + packageName));
-                activityMain.getApplicationContext().startActivity(intent);
+                // Use Activity context instead of ApplicationContext to avoid FLAG_ACTIVITY_NEW_TASK requirement
+                activityMain.startActivity(intent);
                 activityMain.btn_power_manager.setText(R.string.main_btn_power_manager_deactivated);
                 activityMain.btn_power_manager.setEnabled(false);
             } else {

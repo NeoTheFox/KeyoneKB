@@ -6,8 +6,8 @@ import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
 import android.os.Environment;
-import android.support.v4.app.ActivityCompat;
-import android.support.v4.os.BuildCompat;
+import androidx.core.app.ActivityCompat;
+import androidx.core.os.BuildCompat;
 import android.util.Log;
 import android.view.KeyEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -37,10 +37,99 @@ public class FileJsonUtils {
     public static String JsPatchesAssetFolder = "js_patches";
 
     public static void Initialize() {
+        // Deprecated - use Initialize(Context) instead
+        // This method kept for backward compatibility but does nothing
+        // Context must be provided via Initialize(Context)
+    }
 
+    public static void Initialize(Context context) {
         if(PATH == null || PATH.isEmpty()) {
-            PATH = Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + APP_FILES_DIR + "/";
-            PATH_DEF = PATH + DEFAULT_FOLDER + "/";
+            // Use app-specific external storage (scoped storage for Android 10+)
+            // This directory is automatically cleaned when app is uninstalled
+            File externalFilesDir = context.getExternalFilesDir(null);
+            String oldPath = Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + APP_FILES_DIR + "/";
+
+            if (externalFilesDir != null) {
+                PATH = externalFilesDir.getAbsolutePath() + "/";
+                PATH_DEF = PATH + DEFAULT_FOLDER + "/";
+
+                // Migrate existing configs from old location to new location
+                File oldDir = new File(oldPath);
+                File newDir = new File(PATH);
+
+                if (oldDir.exists() && oldDir.isDirectory() && !newDir.exists()) {
+                    Log.i(TAG2, "Migrating keyboard configs from " + oldPath + " to " + PATH);
+                    try {
+                        migrateDirectory(oldDir, newDir);
+                        Log.i(TAG2, "Migration completed successfully");
+                    } catch (Exception e) {
+                        Log.e(TAG2, "Migration failed: " + e.getMessage(), e);
+                        // Migration failed, but continue with new path
+                    }
+                }
+
+                // For existing users: check if critical files exist in new location
+                // If not, try to copy from old location as fallback
+                if (!newDir.exists() || newDir.listFiles() == null || newDir.listFiles().length == 0) {
+                    if (oldDir.exists()) {
+                        Log.i(TAG2, "New directory empty, attempting fallback migration from old location");
+                        try {
+                            migrateDirectory(oldDir, newDir);
+                        } catch (Exception e) {
+                            Log.e(TAG2, "Fallback migration failed: " + e.getMessage(), e);
+                        }
+                    }
+                }
+            } else {
+                // Fallback to deprecated method if external storage not available
+                Log.w(TAG2, "External files directory not available, using deprecated storage location");
+                PATH = oldPath;
+                PATH_DEF = PATH + DEFAULT_FOLDER + "/";
+            }
+        }
+    }
+
+    private static void migrateDirectory(File source, File dest) throws IOException {
+        if (!dest.exists()) {
+            if (!dest.mkdirs()) {
+                throw new IOException("Failed to create directory: " + dest.getAbsolutePath());
+            }
+        }
+
+        File[] files = source.listFiles();
+        if (files == null) {
+            return;
+        }
+
+        for (File file : files) {
+            File destFile = new File(dest, file.getName());
+            if (file.isDirectory()) {
+                migrateDirectory(file, destFile);
+            } else {
+                copyFile(file, destFile);
+            }
+        }
+    }
+
+    private static void copyFile(File source, File dest) throws IOException {
+        java.io.InputStream in = null;
+        java.io.OutputStream out = null;
+        try {
+            in = new java.io.FileInputStream(source);
+            out = new java.io.FileOutputStream(dest);
+            byte[] buffer = new byte[8192];
+            int length;
+            while ((length = in.read(buffer)) > 0) {
+                out.write(buffer, 0, length);
+            }
+            Log.d(TAG2, "Copied: " + source.getName() + " to " + dest.getAbsolutePath());
+        } finally {
+            if (in != null) {
+                try { in.close(); } catch (IOException e) { /* ignore */ }
+            }
+            if (out != null) {
+                try { out.close(); } catch (IOException e) { /* ignore */ }
+            }
         }
     }
 

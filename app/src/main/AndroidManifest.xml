@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.sateda.keyonekb2">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
@@ -22,13 +21,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
-        <activity android:name=".ActivitySettings"></activity>
-        <activity android:name=".ActivitySettingsMore"></activity>
-        <activity android:name=".ActivityKeyboardTest"></activity>
+        <activity android:name=".ActivitySettings"
+            android:exported="false"></activity>
+        <activity android:name=".ActivitySettingsMore"
+            android:exported="false"></activity>
+        <activity android:name=".ActivityKeyboardTest"
+            android:exported="false"></activity>
         <activity
             android:name=".ActivityMain"
             android:label="@string/app_name"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize">
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -39,7 +42,7 @@
             android:label="@string/app_name"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:directBootAware="false"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
             </intent-filter>
@@ -49,7 +52,8 @@
         </service>
         <service android:name=".KeyoneKb2AccessibilityService"
                  android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-                 android:label="@string/keyonekb_accessibility_service_label">
+                 android:label="@string/keyonekb_accessibility_service_label"
+                 android:exported="true">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
@@ -62,7 +66,7 @@
                 android:name=".IntentQuickSettings"
                 android:label="IntentQuickSettings"
                 android:theme = "@android:style/Theme.Translucent.NoTitleBar"
-                >
+                android:exported="true">
             <!--
             android:theme="@android:style/Theme.NoDisplay"
             android:theme = "@style/AppTheme2.NoDisplay"
@@ -76,7 +80,7 @@
                 android:name=".IntentNotifications"
                 android:label="IntentNotifications"
                 android:theme = "@android:style/Theme.Translucent.NoTitleBar"
-        >
+                android:exported="true">
             <intent-filter>
                 <action android:name="com.sateda.keyonekb2.IntentNotifications"/>
                 <category android:name="android.intent.category.DEFAULT" />
@@ -84,14 +88,16 @@
         </activity>
 
 
-        <service android:name="com.google.android.voiceime.ServiceHelper" />
+        <service android:name="com.google.android.voiceime.ServiceHelper"
+                 android:exported="false" />
         <activity
                 android:name="com.google.android.voiceime.ActivityHelper"
                 android:theme="@android:style/Theme.Translucent.NoTitleBar"
                 android:excludeFromRecents="true"
                 android:windowSoftInputMode="stateAlwaysHidden"
                 android:finishOnTaskLaunch="true"
-                android:configChanges="keyboard|keyboardHidden|navigation|orientation"/>
+                android:configChanges="keyboard|keyboardHidden|navigation|orientation"
+                android:exported="false"/>
     </application>
 
 </manifest>

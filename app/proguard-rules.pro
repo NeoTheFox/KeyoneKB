@@ -50,3 +50,12 @@
 -keep class com.sateda.keyonekb2.KeyoneKb2AccessibilityService$KeyoneKb2AccServiceOptions { *; }
 -keep class com.sateda.keyonekb2.KeyoneKb2AccessibilityService$KeyoneKb2AccServiceOptions$* { *; }
 -keep class org.mozilla.javascript.** { *; }
+
+# AndroidX rules
+-keep class androidx.** { *; }
+-keep interface androidx.** { *; }
+-dontwarn androidx.**
+
+# ColorPicker library (jaredrummler)
+-keep class com.jaredrummler.android.colorpicker.** { *; }
+-dontwarn com.jaredrummler.android.colorpicker.**
