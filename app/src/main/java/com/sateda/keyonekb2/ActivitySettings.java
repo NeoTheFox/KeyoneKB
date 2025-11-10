@@ -13,6 +13,7 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
+import androidx.appcompat.widget.SwitchCompat;
 import com.jaredrummler.android.colorpicker.ColorPickerDialog;
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener;
 
@@ -31,7 +32,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
 
     private float touchY;
 
-    private boolean SetSwitchStateOrDefault(Switch switch1, String settingName) {
+    private boolean SetSwitchStateOrDefault(SwitchCompat switch1, String settingName) {
         boolean enabled = keyoneKb2Settings.GetBooleanValue(settingName);
         switch1.setChecked(enabled);
         return enabled;
@@ -55,7 +56,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
 
             ArrayList<KeyboardLayout.KeyboardLayoutOptions> keyboardLayouts = KeyboardLayoutManager.LoadKeyboardLayoutsRes(getResources(), getApplicationContext());
 
-            Switch defaultKeyboardLayoutSwitch = (Switch) findViewById(R.id.default_keyboard_layout);
+            SwitchCompat defaultKeyboardLayoutSwitch = (SwitchCompat) findViewById(R.id.default_keyboard_layout);
             int prevId = 0;
             int enableCount = 0;
             deviceFullMODEL = getDeviceFullMODEL();
@@ -66,7 +67,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
                 if(!isDevice)
                     continue;
 
-                Switch currentKeyboardLayoutSwitch;
+                SwitchCompat currentKeyboardLayoutSwitch;
                 //Первый язык будет по умолчанию всегда активирован
                 //Плюс на уровне загрузчика клав, будет хард код, чтобы первая клава всегда была сразу после установки
                 if(prevId == 0) {
@@ -76,7 +77,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
                     currentKeyboardLayoutSwitch.setLayoutParams(llp2);
                     prevId = currentKeyboardLayoutSwitch.getId();
                 } else {
-                    currentKeyboardLayoutSwitch = new Switch(this);
+                    currentKeyboardLayoutSwitch = new SwitchCompat(this);
                     RelativeLayout.LayoutParams llp = (RelativeLayout.LayoutParams)defaultKeyboardLayoutSwitch.getLayoutParams();
                     RelativeLayout.LayoutParams llp2 = new RelativeLayout.LayoutParams(llp);
                     currentKeyboardLayoutSwitch.setLayoutParams(llp2);
@@ -105,7 +106,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
 
             if(prevId == 0) {
-                Switch currentKeyboardLayoutSwitch;
+                SwitchCompat currentKeyboardLayoutSwitch;
                 currentKeyboardLayoutSwitch = defaultKeyboardLayoutSwitch;
                 RelativeLayout.LayoutParams llp = (RelativeLayout.LayoutParams) defaultKeyboardLayoutSwitch.getLayoutParams();
                 RelativeLayout.LayoutParams llp2 = new RelativeLayout.LayoutParams(llp);
@@ -164,7 +165,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch toast_show_lang = (Switch) findViewById(R.id.toast_show_lang);
+        SwitchCompat toast_show_lang = (SwitchCompat) findViewById(R.id.toast_show_lang);
         SetSwitchStateOrDefault(toast_show_lang, keyoneKb2Settings.APP_PREFERENCES_2_SHOW_TOAST);
         toast_show_lang.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
@@ -174,7 +175,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
         });
 
 
-        Switch switch_alt_space = (Switch) findViewById(R.id.switch_alt_space);
+        SwitchCompat switch_alt_space = (SwitchCompat) findViewById(R.id.switch_alt_space);
         SetSwitchStateOrDefault(switch_alt_space, keyoneKb2Settings.APP_PREFERENCES_3_ALT_SPACE);
 
         switch_alt_space.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -185,7 +186,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch switch_flag = (Switch) findViewById(R.id.switch_flag);
+        SwitchCompat switch_flag = (SwitchCompat) findViewById(R.id.switch_flag);
         SetSwitchStateOrDefault(switch_flag, keyoneKb2Settings.APP_PREFERENCES_4_FLAG);
 
         switch_flag.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -195,7 +196,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch switch_long_press_alt = (Switch) findViewById(R.id.switch_long_press_alt);
+        SwitchCompat switch_long_press_alt = (SwitchCompat) findViewById(R.id.switch_long_press_alt);
         SetSwitchStateOrDefault(switch_long_press_alt, keyoneKb2Settings.APP_PREFERENCES_5_LONG_PRESS_ALT);
 
         switch_long_press_alt.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -205,7 +206,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch switch_manage_call = (Switch) findViewById(R.id.switch_manage_call);
+        SwitchCompat switch_manage_call = (SwitchCompat) findViewById(R.id.switch_manage_call);
 
         SetSwitchStateOrDefault(switch_manage_call, keyoneKb2Settings.APP_PREFERENCES_6_MANAGE_CALL);
         switch_manage_call.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -241,7 +242,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch switch_show_default_onscreen_keyboard = (Switch) findViewById(R.id.switch_show_default_onscreen_keyboard);
+        SwitchCompat switch_show_default_onscreen_keyboard = (SwitchCompat) findViewById(R.id.switch_show_default_onscreen_keyboard);
         SetSwitchStateOrDefault(switch_show_default_onscreen_keyboard, keyoneKb2Settings.APP_PREFERENCES_8_SHOW_SWIPE_PANEL);
 
         switch_show_default_onscreen_keyboard.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -276,7 +277,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
         });
 
 
-        Switch switch_notification_icon_system = (Switch) findViewById(R.id.switch_notification_icon_system);
+        SwitchCompat switch_notification_icon_system = (SwitchCompat) findViewById(R.id.switch_notification_icon_system);
         SetSwitchStateOrDefault(switch_notification_icon_system, keyoneKb2Settings.APP_PREFERENCES_10_NOTIFICATION_ICON_SYSTEM);
 
         switch_notification_icon_system.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -286,7 +287,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch switch_vibrate_on_key_down = (Switch) findViewById(R.id.switch_vibrate_on_key_down);
+        SwitchCompat switch_vibrate_on_key_down = (SwitchCompat) findViewById(R.id.switch_vibrate_on_key_down);
         SetSwitchStateOrDefault(switch_vibrate_on_key_down, keyoneKb2Settings.APP_PREFERENCES_11_VIBRATE_ON_KEY_DOWN);
 
         switch_vibrate_on_key_down.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -296,7 +297,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
             }
         });
 
-        Switch switch_ensure_entered_text = (Switch) findViewById(R.id.switch_ensure_entered_text);
+        SwitchCompat switch_ensure_entered_text = (SwitchCompat) findViewById(R.id.switch_ensure_entered_text);
         SetSwitchStateOrDefault(switch_ensure_entered_text, keyoneKb2Settings.APP_PREFERENCES_12_ENSURE_ENTERED_TEXT);
 
         switch_ensure_entered_text.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -307,7 +308,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
         });
 
 
-        Switch switch_pointer_mode_rect = (Switch) findViewById(R.id.switch_pointer_mode_rect);
+        SwitchCompat switch_pointer_mode_rect = (SwitchCompat) findViewById(R.id.switch_pointer_mode_rect);
         SetSwitchStateOrDefault(switch_pointer_mode_rect, keyoneKb2Settings.APP_PREFERENCES_13_POINTER_MODE_RECT);
 
         switch_pointer_mode_rect.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -337,7 +338,7 @@ public class ActivitySettings extends AppCompatActivity implements ColorPickerDi
 
 
 
-        Switch switch_p14 = (Switch) findViewById(R.id.switch_p14_nav_pad_on_hold);
+        SwitchCompat switch_p14 = (SwitchCompat) findViewById(R.id.switch_p14_nav_pad_on_hold);
         SetSwitchStateOrDefault(switch_p14, keyoneKb2Settings.APP_PREFERENCES_14_NAV_PAD_ON_HOLD);
 
         switch_p14.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {

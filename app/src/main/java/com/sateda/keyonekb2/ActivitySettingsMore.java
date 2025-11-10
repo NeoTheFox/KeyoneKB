@@ -12,6 +12,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.*;
+import androidx.appcompat.widget.SwitchCompat;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -71,13 +72,13 @@ public class ActivitySettingsMore extends Activity {
 
         layout = (RelativeLayout) findViewById(R.id.activity_more_settings);
 
-        Switch defaultJsPatch = (Switch) findViewById(R.id.default_js_patch);
+        SwitchCompat defaultJsPatch = (SwitchCompat) findViewById(R.id.default_js_patch);
         defaultJsPatch.setVisibility(View.VISIBLE);
 
         int prevId = 0;
 
         for (String jsPatch: patches ) {
-            Switch jsPatchSwitch;
+            SwitchCompat jsPatchSwitch;
             //Первый язык будет по умолчанию всегда активирован
             //Плюс на уровне загрузчика клав, будет хард код, чтобы первая клава всегда была сразу после установки
             if(prevId == 0) {
@@ -89,7 +90,7 @@ public class ActivitySettingsMore extends Activity {
 
 
             } else {
-                jsPatchSwitch = new Switch(this);
+                jsPatchSwitch = new SwitchCompat(this);
                 RelativeLayout.LayoutParams llp = (RelativeLayout.LayoutParams)defaultJsPatch.getLayoutParams();
                 RelativeLayout.LayoutParams llp2 = new RelativeLayout.LayoutParams(llp);
                 jsPatchSwitch.setLayoutParams(llp2);

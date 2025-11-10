@@ -78,7 +78,7 @@
                 android:padding="8dp"
                 android:textStyle="bold"
                 android:textSize="18sp" />
-        <Switch
+        <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/default_js_patch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

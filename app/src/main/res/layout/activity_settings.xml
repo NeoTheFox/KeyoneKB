@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:text="@string/pref_keyboard_layouts" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/default_keyboard_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -66,7 +66,7 @@
         android:layout_below="@id/textViewSeekBar"
         android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/toast_show_lang"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -88,7 +88,7 @@
         android:layout_below="@id/text_toast_show_lang"
         android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_alt_space"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -111,7 +111,7 @@
         android:layout_below="@id/text_help_alt_space"
         android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_flag"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -127,7 +127,7 @@
         android:layout_below="@id/switch_flag"
         android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_long_press_alt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -149,7 +149,7 @@
         android:layout_below="@id/help_switch_long_press_alt"
         android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_manage_call"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -205,7 +205,7 @@
         android:layout_below="@id/textViewBtnPanel"
         android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_show_default_onscreen_keyboard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -253,7 +253,7 @@
             android:layout_height="1dp"
             android:layout_below="@id/text_help_p9"
             android:background="?android:attr/listDivider" />
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_notification_icon_system"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -267,7 +267,7 @@
         android:layout_height="1dp"
         android:layout_below="@id/switch_notification_icon_system"
         android:background="?android:attr/listDivider" />
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_vibrate_on_key_down"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -281,7 +281,7 @@
             android:layout_height="1dp"
             android:layout_below="@id/switch_vibrate_on_key_down"
             android:background="?android:attr/listDivider" />
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_ensure_entered_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -304,7 +304,7 @@
             android:layout_below="@id/text_help_p12"
             android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_pointer_mode_rect"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -337,7 +337,7 @@
             android:layout_below="@id/text_help_p13b"
             android:background="?android:attr/listDivider" />
 
-    <Switch
+    <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_p14_nav_pad_on_hold"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
